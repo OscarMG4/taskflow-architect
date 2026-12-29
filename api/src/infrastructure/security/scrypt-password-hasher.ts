@@ -5,7 +5,6 @@ import type { PasswordHasher } from '../../application/ports.js';
 const derive = promisify<string, Buffer, number, Buffer>(scrypt);
 const KEY_LENGTH = 64;
 
-/** Uses scrypt from Node itself, which avoids a native dependency such as bcrypt. */
 export class ScryptPasswordHasher implements PasswordHasher {
   async hash(password: string): Promise<string> {
     const salt = randomBytes(16);

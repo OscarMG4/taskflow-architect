@@ -22,10 +22,6 @@ export interface NewTask {
   readonly description: string;
 }
 
-/**
- * Every change goes through this class, which records the matching event.
- * That makes it impossible to change a task and forget to announce it.
- */
 export class Task {
   private readonly events: TaskEvent[] = [];
 

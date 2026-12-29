@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TaskEvent",
+  "description": "Event published by the API every time a task changes. Adding a field is compatible, so consumers must ignore the ones they do not know. Removing, renaming or changing the meaning of a field breaks consumers.",
+  "type": "object",
+  "required": ["id", "type", "occurredAt", "task"],
+  "properties": {
+    "id": {
+      "description": "Unique per event. An event can be delivered more than once: use this to discard duplicates.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": { "enum": ["task.created", "task.status_changed", "task.deleted"] },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "task": {
+      "description": "The task right after the change or, if it was deleted, right before it.",
+      "type": "object",
+      "required": ["id", "ownerId", "status", "version", "createdAt", "completedAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "ownerId": { "type": "string", "format": "uuid" },
+        "status": { "enum": ["pending", "in_progress", "completed"] },
+        "version": {
+          "description": "Grows with every event of the same task. Discard an event whose version is not newer than the last one applied.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "completedAt": {
+          "description": "Null unless the task is completed.",
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": { "properties": { "completedAt": { "type": "string" } } },
+      "else": { "properties": { "completedAt": { "type": "null" } } }
+    }
+  }
+}

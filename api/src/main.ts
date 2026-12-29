@@ -8,7 +8,7 @@ import { PostgresUserRepository } from './infrastructure/postgres/postgres-user-
 import { JwtTokenService } from './infrastructure/security/jwt-token-service.js';
 import { ScryptPasswordHasher } from './infrastructure/security/scrypt-password-hasher.js';
 
-// Composition root: the only file that knows which implementation backs each interface.
+// composition root: the only file that knows which implementation backs each interface.
 const config = loadConfig(process.env);
 const pool = createPool(config);
 await migrate(pool);

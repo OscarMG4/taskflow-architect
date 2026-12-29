@@ -14,7 +14,6 @@ export const notFound: RequestHandler = (_req, res) => {
   res.status(404).json({ error: { code: 'ROUTE_NOT_FOUND', message: 'Route not found' } });
 };
 
-/** The only place where errors become HTTP responses. The domain knows nothing about status codes. */
 export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
 
@@ -32,7 +31,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
     return;
   }
 
-  // Errors raised by Express itself, such as malformed JSON or a body that is too large.
+  // errors raised by Express itself, such as malformed JSON or a body that is too large.
   if (error?.expose === true && error.status >= 400 && error.status < 500) {
     res
       .status(error.status)

@@ -14,13 +14,11 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema>;
 
-/** Secrets can come from `NAME` or from a file in `NAME_FILE`, as Docker secrets do. */
 function readSecret(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const file = env[`${name}_FILE`];
   return file ? readFileSync(file, 'utf8').trim() : env[name];
 }
 
-/** Fails at startup if anything is missing, instead of on the first request that needs it. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const result = schema.safeParse({
     ...env,

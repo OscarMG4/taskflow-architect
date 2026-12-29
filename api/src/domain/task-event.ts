@@ -2,10 +2,6 @@ import type { TaskStatus } from './task.js';
 
 export type TaskEventType = 'task.created' | 'task.status_changed' | 'task.deleted';
 
-/**
- * Public contract with the worker. `id` lets consumers discard duplicates and
- * `task.version` lets them discard events that arrive out of order.
- */
 export interface TaskEvent {
   readonly id: string;
   readonly type: TaskEventType;

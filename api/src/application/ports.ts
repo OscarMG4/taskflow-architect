@@ -14,19 +14,14 @@ export interface TaskPage {
 }
 
 export interface TaskRepository {
-  /** Stores the task and its pending events atomically. */
   add(task: Task): Promise<void>;
-  /** Same guarantee as `add`. Throws TaskConflictError if the task changed since it was read. */
   update(task: Task): Promise<void>;
-  /** Same guarantees as `update`. */
   remove(task: Task): Promise<void>;
-  /** Only finds tasks that belong to `ownerId`. */
   find(id: string, ownerId: string): Promise<Task | null>;
   list(query: TaskQuery): Promise<TaskPage>;
 }
 
 export interface UserRepository {
-  /** Throws EmailAlreadyRegisteredError if the email is taken. */
   add(user: User): Promise<void>;
   findByEmail(email: string): Promise<User | null>;
 }
@@ -38,7 +33,6 @@ export interface PasswordHasher {
 
 export interface TokenService {
   issue(userId: string): Promise<string>;
-  /** Returns the user id. Throws InvalidTokenError if the token is not valid. */
   verify(token: string): Promise<string>;
 }
 

@@ -12,8 +12,7 @@ export function createPool(config: Config): pg.Pool {
     password: config.DB_PASSWORD,
     connectionTimeoutMillis: 5000,
   });
-  // Without a listener, losing an idle connection would crash the process. Only the message is
-  // logged because pg attaches the whole client, connection settings included, to the error.
+
   pool.on('error', (error) => console.error(`Idle database connection failed: ${error.message}`));
   return pool;
 }
