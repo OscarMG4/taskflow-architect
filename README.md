@@ -10,7 +10,7 @@ Solo necesitas Docker con Compose:
 docker compose up --build
 ```
 
-Abre <http://localhost:8080>, crea una cuenta y listo. No hay que copiar ningún `.env`: las contraseñas y la clave JWT se generan al azar en el primer arranque y se guardan en un volumen de Docker, fuera del repositorio.
+Abre <http://localhost:8080>, crea una cuenta y listo. No hay que copiar ningún `.env`: las contraseñas y la clave JWT se generan al azar en el primer arranque y se guardan en volúmenes de Docker, fuera del repositorio. Cada servicio solo ve las que usa.
 
 Si los puertos 8080 o 3000 están ocupados, usa `WEB_PORT=9000 API_PORT=9001 docker compose up --build`.
 

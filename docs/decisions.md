@@ -56,6 +56,6 @@ La misma versión evita que dos peticiones simultáneas se pisen: la segunda rec
 
 ## 9. Secretos generados al arrancar
 
-- **Decisión:** un contenedor los crea al azar en el primer arranque.
+- **Decisión:** un contenedor los crea al azar en el primer arranque. Cada servicio recibe un volumen con solo los secretos que usa, así que el worker no puede leer la clave JWT.
 - **Descarté:** valores por defecto en `compose.yaml`, que serían credenciales en el repositorio, y pedir que se copie un `.env`, que rompe el arranque con un único comando.
 - **Costo:** solo sirve para una máquina. En AWS se usa Secrets Manager.
