@@ -1,9 +1,5 @@
 import type pg from 'pg';
-
-export interface OutboxEvent {
-  readonly id: string;
-  readonly type: string;
-}
+import type { OutboxEvent } from '../../application/ports.js';
 
 export async function storeEvents(
   client: pg.PoolClient,

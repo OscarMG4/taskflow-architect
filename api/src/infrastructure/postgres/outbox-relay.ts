@@ -1,16 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type pg from 'pg';
+import type { EventPublisher, OutboxEvent } from '../../application/ports.js';
 import { inTransaction } from './database.js';
-import type { OutboxEvent } from './outbox.js';
 
 const BATCH_SIZE = 100;
 const POLL_INTERVAL_MS = 500;
 const RETRY_INTERVAL_MS = 3000;
 const RELAY_LOCK = 7_301;
-
-export interface EventPublisher {
-  publish(events: readonly OutboxEvent[]): Promise<void>;
-}
 
 export class OutboxRelay {
   private readonly stopping = new AbortController();

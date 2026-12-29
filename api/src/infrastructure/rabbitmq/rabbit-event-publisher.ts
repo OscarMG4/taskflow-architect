@@ -1,7 +1,6 @@
 import { type ChannelModel, type ConfirmChannel, connect } from 'amqplib';
+import type { EventPublisher, OutboxEvent } from '../../application/ports.js';
 import type { Config } from '../../config.js';
-import type { OutboxEvent } from '../postgres/outbox.js';
-import type { EventPublisher } from '../postgres/outbox-relay.js';
 
 const EXCHANGE = 'taskflow.events';
 const CONFIRM_TIMEOUT_MS = 10_000;

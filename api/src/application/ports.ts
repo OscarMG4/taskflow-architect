@@ -46,4 +46,13 @@ export interface TokenService {
   verify(token: string): Promise<string>;
 }
 
+export interface OutboxEvent {
+  readonly id: string;
+  readonly type: string;
+}
+
+export interface EventPublisher {
+  publish(events: readonly OutboxEvent[]): Promise<void>;
+}
+
 export type Clock = () => Date;
