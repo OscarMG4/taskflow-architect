@@ -16,11 +16,11 @@ import {
 const PASSWORD = 'correct-password';
 let app: Express;
 let generatedReport: string | null;
-let checkHealth: () => Promise<unknown>;
+let checkReady: () => Promise<unknown>;
 
 beforeEach(() => {
   const tokens = new JwtTokenService('a'.repeat(32), 60);
-  checkHealth = async () => {};
+  checkReady = async () => {};
   generatedReport = null;
   app = createApp({
     auth: new AuthService(new InMemoryUserRepository(), new ScryptPasswordHasher(), tokens),
@@ -31,7 +31,7 @@ beforeEach(() => {
       () => new Date(),
     ),
     tokens,
-    checkHealth: () => checkHealth(),
+    checkReady: () => checkReady(),
   });
 });
 
@@ -193,15 +193,22 @@ describe('unexpected situations', () => {
 
   it('does not leak internal details when something breaks', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    checkHealth = async () => {
+    checkReady = async () => {
       throw new Error('connection to 10.0.0.5 refused');
     };
 
-    const { status, body } = await request(app).get('/health');
+    const { status, body } = await request(app).get('/ready');
 
     expect(status).toBe(500);
     expect(body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Unexpected error' } });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
+  });
+
+  it('stays alive when the database is down, because a restart would not fix it', async () => {
+    checkReady = async () => {
+      throw new Error('database is down');
+    };
+    await request(app).get('/live').expect(200, { status: 'ok' });
   });
 });

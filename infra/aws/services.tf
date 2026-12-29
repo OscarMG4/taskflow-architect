@@ -22,7 +22,8 @@ locals {
     api = {
       replicas = var.api_replicas
       port     = 3000
-      health   = "http://127.0.0.1:3000/health"
+      # not /ready: ECS replaces unhealthy tasks, which would not fix a database outage
+      health = "http://127.0.0.1:3000/live"
       environment = merge(local.backend_environment, {
         DB_HOST = aws_db_instance.main["api"].address
         DB_NAME = local.databases.api

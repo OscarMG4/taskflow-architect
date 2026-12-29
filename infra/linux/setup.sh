@@ -73,7 +73,7 @@ configure_nginx() {
 verify() {
   log 'Checking the application'
   curl --silent --show-error --fail --retry 10 --retry-delay 2 --retry-all-errors \
-    -H "Host: $SERVER_NAME" http://127.0.0.1/api/health
+    -H "Host: $SERVER_NAME" http://127.0.0.1/api/ready
   log 'TaskFlow is running'
 }
 

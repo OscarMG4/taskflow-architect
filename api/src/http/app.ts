@@ -14,16 +14,19 @@ export interface AppDependencies {
   readonly tasks: TaskService;
   readonly reports: ReportService;
   readonly tokens: TokenService;
-  readonly checkHealth: () => Promise<unknown>;
+  readonly checkReady: () => Promise<unknown>;
 }
 
-export function createApp({ auth, tasks, reports, tokens, checkHealth }: AppDependencies): Express {
+export function createApp({ auth, tasks, reports, tokens, checkReady }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
 
-  app.get('/health', async (_req, res) => {
-    await checkHealth();
+  app.get('/live', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+  app.get('/ready', async (_req, res) => {
+    await checkReady();
     res.json({ status: 'ok' });
   });
   app.use('/auth', authRoutes(auth));

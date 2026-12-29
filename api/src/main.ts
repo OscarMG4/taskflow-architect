@@ -29,7 +29,7 @@ const app = createApp({
     clock,
   ),
   tokens,
-  checkHealth: () => pool.query('SELECT 1'),
+  checkReady: () => pool.query('SELECT 1'),
 });
 
 const publisher = new RabbitEventPublisher(config);
