@@ -29,7 +29,7 @@ locals {
       })
       secrets = { DB_PASSWORD = "api-db", RABBITMQ_PASSWORD = "rabbitmq", JWT_SECRET = "jwt" }
     }
-    # a single replica keeps the order, so a report includes every earlier change
+    # a single worker, together with the relay lock in the API, keeps events in order
     worker = {
       replicas = 1
       port     = null

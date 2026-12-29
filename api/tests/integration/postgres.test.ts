@@ -155,6 +155,42 @@ describe('OutboxRelay', () => {
     expect(await relay.publishPending()).toBe(0);
     expect(published).toEqual(['task.created', 'task.status_changed']);
   });
+
+  it('never lets a second relay overtake the one that is publishing', async () => {
+    await pool.query('UPDATE outbox SET published_at = now()');
+    const published: string[] = [];
+    const publishing = Promise.withResolvers<void>();
+    const brokerConfirms = Promise.withResolvers<void>();
+    const slow = new OutboxRelay(pool, {
+      publish: async (events) => {
+        publishing.resolve();
+        await brokerConfirms.promise;
+        published.push(...events.map((event) => event.type));
+      },
+    });
+    const fast = new OutboxRelay(pool, {
+      publish: async (events) => {
+        published.push(...events.map((event) => event.type));
+      },
+    });
+
+    await tasks.add(newTask());
+    const slowBatch = slow.publishPending();
+    await publishing.promise;
+    await new PostgresReportRepository(pool).add({
+      id: randomUUID(),
+      ownerId,
+      format: 'csv',
+      requestedAt: NOW,
+    });
+    const overtaken = await fast.publishPending();
+    brokerConfirms.resolve();
+    await slowBatch;
+    await fast.publishPending();
+
+    expect(overtaken).toBe(0);
+    expect(published).toEqual(['task.created', 'report.requested']);
+  });
 });
 
 describe('PostgresUserRepository', () => {

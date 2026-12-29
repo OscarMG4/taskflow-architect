@@ -4,9 +4,9 @@ Cada decisión indica qué descarté y qué costo acepté.
 
 ## 1. Outbox en lugar de publicar directo
 
-- **Decisión:** la tarea y su evento se guardan en la misma transacción. Un proceso dentro de la API publica los pendientes y solo los marca cuando RabbitMQ confirma que llegaron a una cola.
+- **Decisión:** la tarea y su evento se guardan en la misma transacción. Un proceso dentro de la API publica los pendientes y solo los marca cuando RabbitMQ confirma que llegaron a una cola. Si hay varias réplicas de la API, un bloqueo en PostgreSQL deja publicar a una sola a la vez, para conservar el orden.
 - **Descarté:** publicar justo después de guardar. Si el proceso o RabbitMQ caen entre ambos pasos, el evento se pierde y nadie se entera.
-- **Costo:** los eventos llegan con hasta medio segundo de retraso y pueden repetirse.
+- **Costo:** los eventos llegan con hasta medio segundo de retraso y pueden repetirse. Agregar réplicas de la API no acelera la publicación.
 
 ## 2. Versión de la tarea en lugar de una tabla de mensajes procesados
 
