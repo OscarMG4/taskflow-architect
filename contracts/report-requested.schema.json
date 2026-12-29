@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReportRequested",
+  "description": "Message sent by the API when a user asks for a report. The worker stores the result at {ownerId}/{id}.{format} in the shared report storage.",
+  "type": "object",
+  "required": ["id", "type", "occurredAt", "report"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "type": { "const": "report.requested" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "report": {
+      "type": "object",
+      "required": ["id", "ownerId", "format"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "ownerId": { "type": "string", "format": "uuid" },
+        "format": { "enum": ["json", "csv"] }
+      }
+    }
+  }
+}

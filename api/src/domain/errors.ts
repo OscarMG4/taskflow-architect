@@ -16,6 +16,20 @@ export class TaskConflictError extends DomainError {
   }
 }
 
+export class ReportNotFoundError extends DomainError {
+  readonly code = 'REPORT_NOT_FOUND';
+  constructor() {
+    super('Report not found');
+  }
+}
+
+export class ReportNotReadyError extends DomainError {
+  readonly code = 'REPORT_NOT_READY';
+  constructor() {
+    super('The report is still being generated');
+  }
+}
+
 export class EmailAlreadyRegisteredError extends DomainError {
   readonly code = 'EMAIL_ALREADY_REGISTERED';
   constructor() {

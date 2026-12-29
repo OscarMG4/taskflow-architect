@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REPORT_FORMATS } from '../domain/report.js';
 import { TASK_STATUSES } from '../domain/task.js';
 
 const status = z.enum(TASK_STATUSES);
@@ -21,6 +22,10 @@ export const createTaskBody = z.object({
 export const changeStatusBody = z.object({ status });
 
 export const taskParams = z.object({ id: z.uuid() });
+
+export const requestReportBody = z.object({ format: z.enum(REPORT_FORMATS).default('json') });
+
+export const reportParams = z.object({ id: z.uuid() });
 
 export const listTasksQuery = z.object({
   status: status.optional(),

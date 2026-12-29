@@ -4,10 +4,21 @@ import { loadConfig } from '../../src/config.js';
 import { EmailAlreadyRegisteredError, TaskConflictError } from '../../src/domain/errors.js';
 import { Task } from '../../src/domain/task.js';
 import { createPool, migrate } from '../../src/infrastructure/postgres/database.js';
+import { OutboxRelay } from '../../src/infrastructure/postgres/outbox-relay.js';
+import { PostgresReportRepository } from '../../src/infrastructure/postgres/postgres-report-repository.js';
 import { PostgresTaskRepository } from '../../src/infrastructure/postgres/postgres-task-repository.js';
 import { PostgresUserRepository } from '../../src/infrastructure/postgres/postgres-user-repository.js';
 
-const pool = createPool(loadConfig({ JWT_SECRET: 'x'.repeat(32), ...process.env }));
+const pool = createPool(
+  loadConfig({
+    JWT_SECRET: 'x'.repeat(32),
+    RABBITMQ_HOST: 'unused',
+    RABBITMQ_USER: 'unused',
+    RABBITMQ_PASSWORD: 'unused',
+    REPORTS_DIR: 'unused',
+    ...process.env,
+  }),
+);
 const tasks = new PostgresTaskRepository(pool);
 const users = new PostgresUserRepository(pool);
 const NOW = new Date('2026-01-01T09:00:00Z');
@@ -105,6 +116,46 @@ describe('PostgresTaskRepository', () => {
     await tasks.add(task);
     return task.snapshot();
   }
+});
+
+describe('PostgresReportRepository', () => {
+  it('stores the report together with its request event', async () => {
+    const reports = new PostgresReportRepository(pool);
+    const report = { id: randomUUID(), ownerId, format: 'csv' as const, requestedAt: NOW };
+    await reports.add(report);
+
+    expect(await reports.find(report.id, ownerId)).toEqual(report);
+    expect(await reports.find(report.id, randomUUID())).toBeNull();
+    const { rows } = await pool.query(
+      `SELECT type FROM outbox WHERE payload->'report'->>'id' = $1`,
+      [report.id],
+    );
+    expect(rows).toEqual([{ type: 'report.requested' }]);
+  });
+});
+
+describe('OutboxRelay', () => {
+  it('keeps events that could not be published and sends them once, in order', async () => {
+    await pool.query('UPDATE outbox SET published_at = now()');
+    const task = newTask();
+    task.changeStatus('completed', NOW);
+    await tasks.add(task);
+    const published: string[] = [];
+    let brokerIsDown = true;
+    const relay = new OutboxRelay(pool, {
+      publish: async (events) => {
+        if (brokerIsDown) throw new Error('broker is down');
+        published.push(...events.map((event) => event.type));
+      },
+    });
+
+    await expect(relay.publishPending()).rejects.toThrow('broker is down');
+    brokerIsDown = false;
+
+    expect(await relay.publishPending()).toBe(2);
+    expect(await relay.publishPending()).toBe(0);
+    expect(published).toEqual(['task.created', 'task.status_changed']);
+  });
 });
 
 describe('PostgresUserRepository', () => {

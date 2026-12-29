@@ -9,6 +9,10 @@ const env = {
   DB_NAME: 'taskflow',
   DB_USER: 'taskflow',
   DB_PASSWORD: 'x',
+  RABBITMQ_HOST: 'rabbitmq',
+  RABBITMQ_USER: 'taskflow',
+  RABBITMQ_PASSWORD: 'x',
+  REPORTS_DIR: '/data/reports',
   JWT_SECRET: 'a'.repeat(32),
 };
 

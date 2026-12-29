@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
+import { REPORT_FORMATS, reportRequested } from '../../src/domain/report.js';
 import { TASK_STATUSES, Task } from '../../src/domain/task.js';
 import type { TaskEvent } from '../../src/domain/task-event.js';
 
-const schema = JSON.parse(
-  readFileSync(new URL('../../../contracts/task-event.schema.json', import.meta.url), 'utf8'),
-);
+const readSchema = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../../../contracts/${name}`, import.meta.url), 'utf8'));
+const schema = readSchema('task-event.schema.json');
 const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true });
 addFormats.default(ajv);
 const validate = ajv.compile(schema);
@@ -52,5 +53,25 @@ describe('task event contract', () => {
   it('rejects a completed task without a completion date', () => {
     const event = publishedEvents().find(({ task }) => task.status === 'completed');
     expect(validate({ ...event, task: { ...event?.task, completedAt: null } })).toBe(false);
+  });
+});
+
+describe('report request contract', () => {
+  const reportSchema = readSchema('report-requested.schema.json');
+
+  it('is met for every format, with every field documented', () => {
+    const { report } = reportSchema.properties;
+    expect(sorted(report.properties.format.enum)).toEqual(sorted(REPORT_FORMATS));
+    for (const format of REPORT_FORMATS) {
+      const event = reportRequested({
+        id: randomUUID(),
+        ownerId: randomUUID(),
+        format,
+        requestedAt: NOW,
+      });
+      expect(ajv.validate(reportSchema, event), ajv.errorsText()).toBe(true);
+      expect(sorted(Object.keys(event))).toEqual(sorted(Object.keys(reportSchema.properties)));
+      expect(sorted(Object.keys(event.report))).toEqual(sorted(Object.keys(report.properties)));
+    }
   });
 });

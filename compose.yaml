@@ -1,16 +1,34 @@
 name: taskflow
 
+x-postgres: &postgres
+  image: postgres:18-alpine
+  healthcheck:
+    # over TCP, because the temporary server used during initialization only listens on a socket
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskflow"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+  depends_on:
+    secrets:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
 services:
   secrets:
     image: postgres:18-alpine
-    entrypoint: ["/generate.sh", "db_password", "jwt_secret"]
+    entrypoint:
+      - /generate.sh
+      - db_password
+      - jwt_secret
+      - analytics_db_password
+      - rabbitmq_password
     network_mode: none
     volumes:
       - ./infra/secrets/generate.sh:/generate.sh:ro
       - secrets:/run/secrets
 
   db:
-    image: postgres:18-alpine
+    <<: *postgres
     environment:
       POSTGRES_DB: taskflow
       POSTGRES_USER: taskflow
@@ -18,12 +36,35 @@ services:
     volumes:
       - secrets:/run/secrets:ro
       - db-data:/var/lib/postgresql
+
+  analytics-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/analytics_db_password
+    volumes:
+      - secrets:/run/secrets:ro
+      - analytics-db-data:/var/lib/postgresql
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    # fixed, because RabbitMQ stores its data under the host name
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: taskflow
+    entrypoint:
+      - sh
+      - -c
+      - RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbitmq_password)" exec docker-entrypoint.sh rabbitmq-server
+    volumes:
+      - secrets:/run/secrets:ro
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      # Over TCP, because the temporary server used during initialization only listens on a socket.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskflow"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
     depends_on:
       secrets:
         condition: service_completed_successfully
@@ -37,9 +78,14 @@ services:
       DB_NAME: taskflow
       DB_USER: taskflow
       DB_PASSWORD_FILE: /run/secrets/db_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: taskflow
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
       JWT_SECRET_FILE: /run/secrets/jwt_secret
+      REPORTS_DIR: /data/reports
     volumes:
       - secrets:/run/secrets:ro
+      - reports:/data/reports:ro
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     healthcheck:
@@ -52,6 +98,34 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  worker:
+    build:
+      context: ./worker
+      additional_contexts:
+        contracts: ./contracts
+    init: true
+    environment:
+      DB_HOST: analytics-db
+      DB_NAME: analytics
+      DB_USER: taskflow
+      DB_PASSWORD_FILE: /run/secrets/analytics_db_password
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: taskflow
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      REPORTS_DIR: /data/reports
+    volumes:
+      - secrets:/run/secrets:ro
+      - reports:/data/reports
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   secrets:
   db-data:
+  analytics-db-data:
+  rabbitmq-data:
+  reports:

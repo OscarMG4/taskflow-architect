@@ -2,25 +2,34 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../src/application/auth-service.js';
+import { ReportService } from '../../src/application/report-service.js';
 import { TaskService } from '../../src/application/task-service.js';
 import { createApp } from '../../src/http/app.js';
 import { JwtTokenService } from '../../src/infrastructure/security/jwt-token-service.js';
 import { ScryptPasswordHasher } from '../../src/infrastructure/security/scrypt-password-hasher.js';
 import {
+  InMemoryReportRepository,
   InMemoryTaskRepository,
   InMemoryUserRepository,
 } from '../support/in-memory-repositories.js';
 
 const PASSWORD = 'correct-password';
 let app: Express;
+let generatedReport: string | null;
 let checkHealth: () => Promise<unknown>;
 
 beforeEach(() => {
   const tokens = new JwtTokenService('a'.repeat(32), 60);
   checkHealth = async () => {};
+  generatedReport = null;
   app = createApp({
     auth: new AuthService(new InMemoryUserRepository(), new ScryptPasswordHasher(), tokens),
     tasks: new TaskService(new InMemoryTaskRepository(), () => new Date()),
+    reports: new ReportService(
+      new InMemoryReportRepository(),
+      { read: async () => generatedReport },
+      () => new Date(),
+    ),
     tokens,
     checkHealth: () => checkHealth(),
   });
@@ -132,6 +141,44 @@ describe('tasks', () => {
 
   it('rejects an id that is not a uuid', async () => {
     await request(app).delete('/tasks/1').set('Authorization', ana).expect(400);
+  });
+});
+
+describe('reports', () => {
+  it('accepts the request, then serves the file once the worker has generated it', async () => {
+    const ana = await signUp('ana@example.com');
+    const { body } = await request(app)
+      .post('/reports')
+      .set('Authorization', ana)
+      .send({ format: 'csv' })
+      .expect(202);
+    const download = () => request(app).get(`/reports/${body.id}`).set('Authorization', ana);
+
+    const early = await download();
+    expect([early.status, early.body.error.code]).toEqual([409, 'REPORT_NOT_READY']);
+
+    generatedReport = 'metric,value\n';
+    const ready = await download();
+    expect([ready.status, ready.text]).toEqual([200, 'metric,value\n']);
+    expect(ready.headers['content-type']).toMatch('text/csv');
+  });
+
+  it("does not serve another user's report", async () => {
+    const ana = await signUp('ana@example.com');
+    const luis = await signUp('luis@example.com');
+    const { body } = await request(app).post('/reports').set('Authorization', ana).expect(202);
+    generatedReport = '{}';
+
+    await request(app).get(`/reports/${body.id}`).set('Authorization', luis).expect(404);
+  });
+
+  it('rejects an unknown format', async () => {
+    const ana = await signUp('ana@example.com');
+    await request(app)
+      .post('/reports')
+      .set('Authorization', ana)
+      .send({ format: 'pdf' })
+      .expect(400);
   });
 });
 

@@ -1,3 +1,4 @@
+import type { Report } from '../domain/report.js';
 import type { Task, TaskState, TaskStatus } from '../domain/task.js';
 import type { User } from '../domain/user.js';
 
@@ -19,6 +20,15 @@ export interface TaskRepository {
   remove(task: Task): Promise<void>;
   find(id: string, ownerId: string): Promise<Task | null>;
   list(query: TaskQuery): Promise<TaskPage>;
+}
+
+export interface ReportRepository {
+  add(report: Report): Promise<void>;
+  find(id: string, ownerId: string): Promise<Report | null>;
+}
+
+export interface ReportStorage {
+  read(report: Report): Promise<string | null>;
 }
 
 export interface UserRepository {

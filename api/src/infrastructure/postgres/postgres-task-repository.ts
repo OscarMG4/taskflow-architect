@@ -3,6 +3,7 @@ import type { TaskPage, TaskQuery, TaskRepository } from '../../application/port
 import { TaskConflictError } from '../../domain/errors.js';
 import { Task, type TaskState, type TaskStatus } from '../../domain/task.js';
 import { inTransaction } from './database.js';
+import { storeEvents } from './outbox.js';
 
 interface TaskRow {
   id: string;
@@ -38,7 +39,7 @@ export class PostgresTaskRepository implements TaskRepository {
           state.completedAt,
         ],
       );
-      await this.storeEvents(client, task);
+      await storeEvents(client, task.pendingEvents());
     });
   }
 
@@ -58,7 +59,7 @@ export class PostgresTaskRepository implements TaskRepository {
         ],
       );
       if (result.rowCount === 0) throw new TaskConflictError();
-      await this.storeEvents(client, task);
+      await storeEvents(client, task.pendingEvents());
     });
   }
 
@@ -69,7 +70,7 @@ export class PostgresTaskRepository implements TaskRepository {
         this.storedVersion(task),
       ]);
       if (result.rowCount === 0) throw new TaskConflictError();
-      await this.storeEvents(client, task);
+      await storeEvents(client, task.pendingEvents());
     });
   }
 
@@ -96,19 +97,8 @@ export class PostgresTaskRepository implements TaskRepository {
     return { items: page.rows.map(toState), total: count.rows[0]?.total ?? 0 };
   }
 
-  /** Each pending event raised the version by one, so this is the version we read. */
   private storedVersion(task: Task): number {
     return task.snapshot().version - task.pendingEvents().length;
-  }
-
-  private async storeEvents(client: pg.PoolClient, task: Task): Promise<void> {
-    for (const event of task.pendingEvents()) {
-      await client.query('INSERT INTO outbox (event_id, type, payload) VALUES ($1, $2, $3)', [
-        event.id,
-        event.type,
-        event,
-      ]);
-    }
   }
 }
 

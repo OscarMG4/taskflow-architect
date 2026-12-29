@@ -5,6 +5,8 @@ import { DomainError } from '../domain/errors.js';
 const STATUS_BY_CODE: Record<string, number> = {
   TASK_NOT_FOUND: 404,
   TASK_CONFLICT: 409,
+  REPORT_NOT_FOUND: 404,
+  REPORT_NOT_READY: 409,
   EMAIL_ALREADY_REGISTERED: 409,
   INVALID_CREDENTIALS: 401,
   INVALID_TOKEN: 401,

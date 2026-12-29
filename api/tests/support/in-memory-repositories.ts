@@ -1,10 +1,12 @@
 import type {
+  ReportRepository,
   TaskPage,
   TaskQuery,
   TaskRepository,
   UserRepository,
 } from '../../src/application/ports.js';
 import { EmailAlreadyRegisteredError } from '../../src/domain/errors.js';
+import type { Report } from '../../src/domain/report.js';
 import { Task, type TaskState } from '../../src/domain/task.js';
 import type { TaskEvent } from '../../src/domain/task-event.js';
 import type { User } from '../../src/domain/user.js';
@@ -37,6 +39,19 @@ export class InMemoryTaskRepository implements TaskRepository {
       (task) => task.ownerId === ownerId && (!status || task.status === status),
     );
     return { items: matches.slice(offset, offset + limit), total: matches.length };
+  }
+}
+
+export class InMemoryReportRepository implements ReportRepository {
+  private readonly reports = new Map<string, Report>();
+
+  async add(report: Report): Promise<void> {
+    this.reports.set(report.id, report);
+  }
+
+  async find(id: string, ownerId: string): Promise<Report | null> {
+    const report = this.reports.get(id);
+    return report?.ownerId === ownerId ? report : null;
   }
 }
 

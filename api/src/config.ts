@@ -8,6 +8,11 @@ const schema = z.object({
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
+  RABBITMQ_HOST: z.string().min(1),
+  RABBITMQ_PORT: z.coerce.number().int().default(5672),
+  RABBITMQ_USER: z.string().min(1),
+  RABBITMQ_PASSWORD: z.string().min(1),
+  REPORTS_DIR: z.string().min(1),
   JWT_SECRET: z.string().min(32),
   JWT_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
 });
@@ -23,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const result = schema.safeParse({
     ...env,
     DB_PASSWORD: readSecret(env, 'DB_PASSWORD'),
+    RABBITMQ_PASSWORD: readSecret(env, 'RABBITMQ_PASSWORD'),
     JWT_SECRET: readSecret(env, 'JWT_SECRET'),
   });
   if (!result.success) throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`);
