@@ -27,7 +27,6 @@ let ownerId: string;
 beforeAll(() => migrate(pool));
 afterAll(() => pool.end());
 
-// Each test uses its own user, so nothing has to be wiped between tests.
 beforeEach(async () => {
   ownerId = randomUUID();
   await users.add({ id: ownerId, email: `${ownerId}@example.com`, passwordHash: 'hash' });

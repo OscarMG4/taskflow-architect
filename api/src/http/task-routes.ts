@@ -39,7 +39,6 @@ export function taskRoutes(tasks: TaskService): Router {
   return router;
 }
 
-/** Keeps internal fields (owner, version) out of the public response. */
 function toResponse({ ownerId, version, ...visible }: TaskState) {
   return visible;
 }

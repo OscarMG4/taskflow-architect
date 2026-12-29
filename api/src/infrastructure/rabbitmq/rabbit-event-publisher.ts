@@ -8,7 +8,7 @@ const CONFIRM_TIMEOUT_MS = 10_000;
 
 type RabbitConfig = Pick<
   Config,
-  'RABBITMQ_HOST' | 'RABBITMQ_PORT' | 'RABBITMQ_USER' | 'RABBITMQ_PASSWORD'
+  'RABBITMQ_HOST' | 'RABBITMQ_PORT' | 'RABBITMQ_USER' | 'RABBITMQ_PASSWORD' | 'RABBITMQ_TLS'
 >;
 
 export class RabbitEventPublisher implements EventPublisher {
@@ -36,6 +36,7 @@ export class RabbitEventPublisher implements EventPublisher {
   private async open(): Promise<ConfirmChannel> {
     const connection = await connect(
       {
+        protocol: this.config.RABBITMQ_TLS ? 'amqps' : 'amqp',
         hostname: this.config.RABBITMQ_HOST,
         port: this.config.RABBITMQ_PORT,
         username: this.config.RABBITMQ_USER,

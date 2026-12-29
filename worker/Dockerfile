@@ -12,7 +12,10 @@ RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ig
 COPY tests ./tests
 CMD ["pytest"]
 
-FROM base
+FROM base AS runtime
 RUN useradd --uid 1000 --no-create-home worker && install -d -o worker -g worker /data/reports
 USER worker
 CMD ["python", "-m", "taskflow_worker"]
+
+FROM runtime AS aws
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds-ca.pem

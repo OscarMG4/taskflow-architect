@@ -25,6 +25,11 @@ it('names the variable that is missing or weak', () => {
   expect(() => loadConfig({ ...env, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
 });
 
+it('needs exactly one place to read reports from', () => {
+  expect(() => loadConfig({ ...env, REPORTS_BUCKET: 'reports' })).toThrow(/REPORTS_BUCKET/);
+  expect(() => loadConfig({ ...env, REPORTS_DIR: undefined })).toThrow(/REPORTS_BUCKET/);
+});
+
 it('reads secrets from files', () => {
   const dir = mkdtempSync(join(tmpdir(), 'taskflow-'));
   try {

@@ -23,7 +23,6 @@ const page = (...items: object[]) => json(200, { items, total: items.length });
 let replies: Record<string, Reply[]>;
 let calls: { route: string; auth: string | null; body: unknown }[];
 
-// each route answers with its replies in order and then repeats the last one
 beforeEach(() => {
   calls = [];
   replies = { 'GET /api/tasks': [page()] };

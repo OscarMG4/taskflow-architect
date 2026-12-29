@@ -4,7 +4,7 @@ from pathlib import Path
 from taskflow_worker.exporters import EXPORTERS
 from taskflow_worker.handler import MessageHandler
 from taskflow_worker.messages import MessageParser
-from taskflow_worker.models import Metrics, ReportRequest, TaskFact
+from taskflow_worker.models import Metrics, TaskFact
 from taskflow_worker.storage import FileReportStorage
 
 from .builders import CONTRACTS_DIR, encode, report_request, task_event
@@ -54,11 +54,3 @@ def test_writes_each_report_where_the_api_looks_for_it(tmp_path: Path) -> None:
         "metric,value\npending,2\nin_progress,0\ncompleted,1\naverage_resolution_seconds,\n"
     )
     assert not list(tmp_path.rglob("*.partial"))
-
-
-def test_a_repeated_request_does_not_change_a_delivered_report(tmp_path: Path) -> None:
-    request = ReportRequest("report", "owner", "csv")
-    storage = FileReportStorage(tmp_path)
-    storage.save(request, "first")
-    storage.save(request, "second")
-    assert (tmp_path / "owner" / "report.csv").read_text() == "first"

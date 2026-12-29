@@ -7,7 +7,7 @@ FROM dependencies AS build
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-alpine
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/package.json ./
@@ -18,3 +18,6 @@ RUN install -d -o node -g node /data/reports
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
+
+FROM runtime AS aws
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds-ca.pem

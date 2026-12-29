@@ -20,7 +20,6 @@ export function TaskBoard({ api }: { api: ApiClient }) {
     placeholderData: keepPreviousData,
   });
 
-  // also after an error: a conflict means that the list on screen is out of date
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['tasks'] });
   const create = useMutation({ mutationFn: api.createTask, onSettled: refresh });
   const change = useMutation({

@@ -11,7 +11,7 @@ import { PostgresUserRepository } from './infrastructure/postgres/postgres-user-
 import { RabbitEventPublisher } from './infrastructure/rabbitmq/rabbit-event-publisher.js';
 import { JwtTokenService } from './infrastructure/security/jwt-token-service.js';
 import { ScryptPasswordHasher } from './infrastructure/security/scrypt-password-hasher.js';
-import { FileReportStorage } from './infrastructure/storage/file-report-storage.js';
+import { createReportStorage } from './infrastructure/storage/create-report-storage.js';
 
 // composition root: the only file that knows which implementation backs each interface.
 const config = loadConfig(process.env);
@@ -25,7 +25,7 @@ const app = createApp({
   tasks: new TaskService(new PostgresTaskRepository(pool), clock),
   reports: new ReportService(
     new PostgresReportRepository(pool),
-    new FileReportStorage(config.REPORTS_DIR),
+    createReportStorage(config),
     clock,
   ),
   tokens,

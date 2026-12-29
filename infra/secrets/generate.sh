@@ -1,5 +1,4 @@
 #!/bin/sh
-# Creates the local secrets on first start, so the repository ships none.
 # Existing files are kept: the database only accepts the password it was created with.
 set -eu
 

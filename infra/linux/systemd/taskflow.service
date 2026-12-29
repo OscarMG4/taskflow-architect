@@ -1,0 +1,23 @@
+[Unit]
+Description=TaskFlow
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=taskflow
+Environment=DOCKER_CONFIG=/var/lib/taskflow/docker
+StateDirectory=taskflow
+WorkingDirectory=/opt/taskflow
+ExecStart=/usr/bin/docker compose up -d --build --wait --remove-orphans
+ExecStop=/usr/bin/docker compose stop
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

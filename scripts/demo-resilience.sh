@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Breaks each dependency while tasks are being created and checks the report after every failure.
-# Usage: docker compose up -d --build --wait && ./scripts/demo-resilience.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,7 +35,6 @@ create_tasks() {
   echo "Created $1 tasks, completed $2"
 }
 
-# messages are processed in order, so a new report includes every earlier change
 check_report() {
   local id csv="" attempt
   id=$(call "$API/reports" -d '{"format":"csv"}' | field id)

@@ -3,7 +3,6 @@ name: taskflow
 x-postgres: &postgres
   image: postgres:18-alpine
   healthcheck:
-    # over TCP, because the temporary server used during initialization only listens on a socket
     test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskflow"]
     interval: 2s
     timeout: 3s
@@ -71,7 +70,9 @@ services:
     restart: unless-stopped
 
   api:
-    build: ./api
+    build:
+      context: ./api
+      target: runtime
     init: true
     environment:
       DB_HOST: db
@@ -101,6 +102,7 @@ services:
   worker:
     build:
       context: ./worker
+      target: runtime
       additional_contexts:
         contracts: ./contracts
     init: true
