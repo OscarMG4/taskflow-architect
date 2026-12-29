@@ -22,7 +22,12 @@ export class AuthService {
 
   async login({ email, password }: Credentials): Promise<string> {
     const user = await this.users.findByEmail(email);
-    if (!user || !(await this.hasher.verify(password, user.passwordHash))) {
+    if (!user) {
+      // same work as a real check, so the response time does not reveal which emails exist
+      await this.hasher.hash(password);
+      throw new InvalidCredentialsError();
+    }
+    if (!(await this.hasher.verify(password, user.passwordHash))) {
       throw new InvalidCredentialsError();
     }
     return this.tokens.issue(user.id);
