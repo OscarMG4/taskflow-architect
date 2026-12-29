@@ -55,7 +55,7 @@ export class PostgresTaskRepository implements TaskRepository {
           state.updatedAt,
           state.completedAt,
           state.id,
-          this.storedVersion(task),
+          task.loadedVersion,
         ],
       );
       if (result.rowCount === 0) throw new TaskConflictError();
@@ -67,7 +67,7 @@ export class PostgresTaskRepository implements TaskRepository {
     await inTransaction(this.pool, async (client) => {
       const result = await client.query('DELETE FROM tasks WHERE id = $1 AND version = $2', [
         task.snapshot().id,
-        this.storedVersion(task),
+        task.loadedVersion,
       ]);
       if (result.rowCount === 0) throw new TaskConflictError();
       await storeEvents(client, task.pendingEvents());
@@ -95,10 +95,6 @@ export class PostgresTaskRepository implements TaskRepository {
       ),
     ]);
     return { items: page.rows.map(toState), total: count.rows[0]?.total ?? 0 };
-  }
-
-  private storedVersion(task: Task): number {
-    return task.snapshot().version - task.pendingEvents().length;
   }
 }
 

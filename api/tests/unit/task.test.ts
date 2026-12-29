@@ -48,4 +48,13 @@ describe('Task', () => {
 
     expect(task.pendingEvents()).toMatchObject([{ type: 'task.deleted', task: { version: 2 } }]);
   });
+
+  it('remembers the version it was loaded with, however many changes follow', () => {
+    const task = stored();
+    task.changeStatus('in_progress', TEN);
+    task.changeStatus('completed', TEN);
+
+    expect(task.loadedVersion).toBe(1);
+    expect(task.snapshot().version).toBe(3);
+  });
 });

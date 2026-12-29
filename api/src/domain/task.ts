@@ -25,24 +25,30 @@ export interface NewTask {
 export class Task {
   private readonly events: TaskEvent[] = [];
 
-  private constructor(private state: TaskState) {}
+  private constructor(
+    private state: TaskState,
+    readonly loadedVersion: number,
+  ) {}
 
   static create(input: NewTask, now: Date): Task {
-    const task = new Task({
-      ...input,
-      id: randomUUID(),
-      status: 'pending',
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-      completedAt: null,
-    });
+    const task = new Task(
+      {
+        ...input,
+        id: randomUUID(),
+        status: 'pending',
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null,
+      },
+      0,
+    );
     task.record('task.created', now);
     return task;
   }
 
   static restore(state: TaskState): Task {
-    return new Task(state);
+    return new Task(state, state.version);
   }
 
   changeStatus(status: TaskStatus, now: Date): void {
