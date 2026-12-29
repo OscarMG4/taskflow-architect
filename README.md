@@ -106,7 +106,7 @@ docker run --rm worker-test        # worker
 
 ## Linux y AWS
 
-- **Linux:** [`setup.sh`](infra/linux/setup.sh) deja la aplicación en un Ubuntu 24.04, con usuario propio sin acceso a consola, servicio de systemd, Nginx como proxy inverso y [respaldo diario](infra/linux/backup.sh) de las bases.
+- **Linux:** [`setup.sh`](infra/linux/setup.sh) deja la aplicación en un Ubuntu 24.04, con usuario propio sin acceso a consola, servicio de systemd, Nginx como proxy inverso y [respaldo diario](infra/linux/backup.sh) de las bases. Ese usuario pertenece al grupo `docker`, que en la práctica equivale a ser root: lo acepté para administrar los contenedores desde systemd, y la alternativa más segura es Docker sin root (*rootless*).
 - **AWS:** [`infra/aws`](infra/aws) describe el despliegue en ECS Fargate con RDS, Amazon MQ, S3 y CloudWatch.
 
 ## Qué mejoraría con una semana más
