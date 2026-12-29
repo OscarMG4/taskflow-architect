@@ -1,0 +1,57 @@
+name: taskflow
+
+services:
+  secrets:
+    image: postgres:18-alpine
+    entrypoint: ["/generate.sh", "db_password", "jwt_secret"]
+    network_mode: none
+    volumes:
+      - ./infra/secrets/generate.sh:/generate.sh:ro
+      - secrets:/run/secrets
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - secrets:/run/secrets:ro
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server used during initialization only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    init: true
+    environment:
+      DB_HOST: db
+      DB_NAME: taskflow
+      DB_USER: taskflow
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+    volumes:
+      - secrets:/run/secrets:ro
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  secrets:
+  db-data:
