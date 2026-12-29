@@ -10,8 +10,18 @@ import { PostgresReportRepository } from '../../src/infrastructure/postgres/post
 import { PostgresTaskRepository } from '../../src/infrastructure/postgres/postgres-task-repository.js';
 import { PostgresUserRepository } from '../../src/infrastructure/postgres/postgres-user-repository.js';
 
+// in CI a missing database must fail, not pass unnoticed
+const isSkipped = !process.env.DB_HOST && !process.env.CI;
+if (isSkipped)
+  console.warn('PostgreSQL tests skipped: set DB_HOST, DB_NAME, DB_USER and DB_PASSWORD');
+const suite = describe.skipIf(isSkipped);
+
 const pool = createPool(
   loadConfig({
+    DB_HOST: 'unused',
+    DB_NAME: 'unused',
+    DB_USER: 'unused',
+    DB_PASSWORD: 'unused',
     JWT_SECRET: 'x'.repeat(32),
     RABBITMQ_HOST: 'unused',
     RABBITMQ_USER: 'unused',
@@ -49,7 +59,7 @@ async function outboxTypes(taskId: string): Promise<string[]> {
   return rows.map((row) => row.type);
 }
 
-describe('PostgresTaskRepository', () => {
+suite('PostgresTaskRepository', () => {
   it('returns a task exactly as it was stored', async () => {
     const task = newTask();
     await tasks.add(task);
@@ -118,7 +128,7 @@ describe('PostgresTaskRepository', () => {
   }
 });
 
-describe('PostgresReportRepository', () => {
+suite('PostgresReportRepository', () => {
   it('stores the report together with its request event', async () => {
     const reports = new PostgresReportRepository(pool);
     const report = { id: randomUUID(), ownerId, format: 'csv' as const, requestedAt: NOW };
@@ -134,7 +144,7 @@ describe('PostgresReportRepository', () => {
   });
 });
 
-describe('OutboxRelay', () => {
+suite('OutboxRelay', () => {
   it('keeps events that could not be published and sends them once, in order', async () => {
     await pool.query('UPDATE outbox SET published_at = now()');
     const task = newTask();
@@ -190,7 +200,7 @@ describe('OutboxRelay', () => {
   });
 });
 
-describe('PostgresUserRepository', () => {
+suite('PostgresUserRepository', () => {
   it('reports a repeated email as a domain error', async () => {
     const user = { id: randomUUID(), email: `${ownerId}@example.com`, passwordHash: 'hash' };
     await expect(users.add(user)).rejects.toThrow(EmailAlreadyRegisteredError);
