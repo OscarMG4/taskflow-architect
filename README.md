@@ -71,7 +71,7 @@ infrastructure ───┘
 SOLID, con ejemplos concretos:
 
 - **Responsabilidad única:** los errores se convierten en respuestas HTTP en [un solo lugar](api/src/http/error-handler.ts); el dominio no conoce códigos de estado.
-- **Abierto/cerrado:** un formato de reporte nuevo es una función más en el worker y un valor más en el contrato.
+- **Abierto/cerrado:** un formato de reporte nuevo es una función más en el worker, sin modificar cómo se calculan ni se guardan los reportes. Solo hay que agregar su nombre a la lista de formatos permitidos en el contrato, la API, su base de datos y la web.
 - **Sustitución:** los tests usan repositorios en memoria en lugar de PostgreSQL sin tocar los casos de uso.
 - **Segregación:** la API solo puede leer reportes y el worker solo puede escribirlos.
 - **Inversión:** `application` define las interfaces e `infrastructure` las implementa.
