@@ -1,4 +1,4 @@
-import type { Report } from '../domain/report.js';
+import type { Report, ReportRequestedEvent } from '../domain/report.js';
 import type { Task, TaskState, TaskStatus } from '../domain/task.js';
 import type { User } from '../domain/user.js';
 
@@ -23,7 +23,7 @@ export interface TaskRepository {
 }
 
 export interface ReportRepository {
-  add(report: Report): Promise<void>;
+  add(report: Report, event: ReportRequestedEvent): Promise<void>;
   find(id: string, ownerId: string): Promise<Report | null>;
 }
 

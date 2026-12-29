@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config.js';
 import { EmailAlreadyRegisteredError, TaskConflictError } from '../../src/domain/errors.js';
+import { reportRequested } from '../../src/domain/report.js';
 import { Task } from '../../src/domain/task.js';
 import { createPool, migrate } from '../../src/infrastructure/postgres/database.js';
 import { OutboxRelay } from '../../src/infrastructure/postgres/outbox-relay.js';
@@ -121,7 +122,7 @@ describe('PostgresReportRepository', () => {
   it('stores the report together with its request event', async () => {
     const reports = new PostgresReportRepository(pool);
     const report = { id: randomUUID(), ownerId, format: 'csv' as const, requestedAt: NOW };
-    await reports.add(report);
+    await reports.add(report, reportRequested(report));
 
     expect(await reports.find(report.id, ownerId)).toEqual(report);
     expect(await reports.find(report.id, randomUUID())).toBeNull();
@@ -177,12 +178,8 @@ describe('OutboxRelay', () => {
     await tasks.add(newTask());
     const slowBatch = slow.publishPending();
     await publishing.promise;
-    await new PostgresReportRepository(pool).add({
-      id: randomUUID(),
-      ownerId,
-      format: 'csv',
-      requestedAt: NOW,
-    });
+    const report = { id: randomUUID(), ownerId, format: 'csv' as const, requestedAt: NOW };
+    await new PostgresReportRepository(pool).add(report, reportRequested(report));
     const overtaken = await fast.publishPending();
     brokerConfirms.resolve();
     await slowBatch;

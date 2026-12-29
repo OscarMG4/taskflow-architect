@@ -6,7 +6,7 @@ import type {
   UserRepository,
 } from '../../src/application/ports.js';
 import { EmailAlreadyRegisteredError } from '../../src/domain/errors.js';
-import type { Report } from '../../src/domain/report.js';
+import type { Report, ReportRequestedEvent } from '../../src/domain/report.js';
 import { Task, type TaskState } from '../../src/domain/task.js';
 import type { TaskEvent } from '../../src/domain/task-event.js';
 import type { User } from '../../src/domain/user.js';
@@ -44,9 +44,11 @@ export class InMemoryTaskRepository implements TaskRepository {
 
 export class InMemoryReportRepository implements ReportRepository {
   private readonly reports = new Map<string, Report>();
+  readonly events: ReportRequestedEvent[] = [];
 
-  async add(report: Report): Promise<void> {
+  async add(report: Report, event: ReportRequestedEvent): Promise<void> {
     this.reports.set(report.id, report);
+    this.events.push(event);
   }
 
   async find(id: string, ownerId: string): Promise<Report | null> {
