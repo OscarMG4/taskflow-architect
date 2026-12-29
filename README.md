@@ -67,6 +67,7 @@ infrastructure ───┘
 | **Repository** | [`ports.ts`](api/src/application/ports.ts) | Los casos de uso no conocen SQL y se prueban en memoria. |
 | **Inyección de dependencias** | [`main.ts`](api/src/main.ts) | Todo llega por constructor, sin contenedor ni decoradores: el grafo completo se lee en un archivo. |
 | **Strategy** | [`exporters.py`](worker/taskflow_worker/exporters.py) y [almacenamiento](api/src/infrastructure/storage) | JSON o CSV, y disco o S3, sin condicionales en la lógica. |
+| **Factory** | [`create-report-storage.ts`](api/src/infrastructure/storage/create-report-storage.ts) | Elige disco o S3 según la configuración. Es una función, y quien lee los reportes no sabe cuál recibió. |
 
 SOLID, con ejemplos concretos:
 
